@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医体质MBTI测试</title>
+    <!-- 使用Tailwind CSS来快速美化样式 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 使用Tailwind的字体，但备用系统字体 */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+        }
+        
+        /* 页面切换的淡入效果 */
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* 自定义单选按钮样式，使其更美观 */
+        .radio-label {
+            transition: all 0.2s ease-in-out;
+        }
+        input[type="radio"]:checked + .radio-label {
+            background-color: #f43f5e; /* bg-rose-500 */
+            color: white;
+            border-color: #f43f5e; /* border-rose-500 */
+            transform: scale(1.05);
+        }
+        
+        /* 结果卡片样式 */
+        .report-card {
+            border: 1px solid #ffe4e6; /* border-rose-100 */
+            border-radius: 0.75rem; /* rounded-xl */
+            background-color: white;
+            margin-bottom: 1rem; /* mb-4 */
+            padding: 1.5rem; /* p-6 */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); /* shadow-md */
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-pink-50 via-rose-50 to-purple-50 min-h-screen flex items-center justify-center p-4">
+
+    <!-- 新增：密码输入框 -->
+    <div id="password-box" class="w-full max-w-sm mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden p-8 md:p-12 text-center">
+        <h1 class="text-2xl font-bold text-rose-600 mb-6">请输入访问密码</h1>
+        <form id="password-form">
+            <input id="password-input" type="password" class="w-full p-3 border-2 border-gray-300 rounded-lg text-center text-lg tracking-widest focus:border-rose-500 focus:ring-rose-500 outline-none" placeholder="******" autocomplete="off">
+            <p id="password-error" class="text-red-500 text-sm mt-2 h-5"></p> <!-- 错误提示占位符 -->
+            <button type="submit" class="w-full bg-rose-500 text-white font-bold py-3 px-10 rounded-lg text-lg hover:bg-rose-600 transition duration-300 shadow-md mt-6">
+                进入测试
+            </button>
+        </form>
+    </div>
+
+    <!-- 现有的测试容器，默认隐藏 -->
+    <div id="main-container" class="w-full max-w-xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden" style="display: none;">
+        
+        <!-- 
+          *********************************
+          * 引导页 (Page 1)      *
+          *********************************
+        -->
+        <div id="intro-page" class="page active p-8 md:p-12 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-rose-600 mb-4">
+                🌸 中医体质MBTI测试
+            </h1>
+            <p class="text-gray-500 text-lg mb-8">
+                深度了解你的身体模式，获得专业的体质调理指导
+            </p>
+            
+            <!-- 特色介绍卡片 -->
+            <div class="bg-rose-50/50 border border-rose-200 rounded-xl p-6 text-left space-y-3 mb-10">
+                <h2 class="text-lg font-semibold text-rose-700 text-center mb-4">✨ 测试特色</h2>
+                <p class="text-gray-700">🍃 <strong>九大体质分析：</strong> 基于中医九大体质学说，专业辨识您的体质类型。</p>
+                <p class="text-gray-700">✅ <strong>专属标签识别：</strong> 帮您找到“气虚”、“湿热”等专属体质标签。</p>
+                <p class="text-gray-700">🍎 <strong>三维行动指南：</strong> 提供针对性的饮食、起居、运动调理方案。</p>
+                <p class="text-gray-700">📚 <strong>科学理论设计：</strong> 测试条目源于《中医体质分类与判定》标准（简化版）。</p>
+            </div>
+
+            <p class="text-sm text-gray-400 mb-6">（本测试仅供参考，不做医疗诊断依据）</p>
+            <button id="start-btn" class="w-full md:w-auto bg-rose-500 text-white font-bold py-3 px-10 rounded-lg text-lg hover:bg-rose-600 transition duration-300 shadow-md">
+                立即开始 (24题)
+            </button>
+        </div>
+
+        <!-- 
+          *********************************
+          * 问题页 (Page 2)      *
+          *********************************
+        -->
+        <div id="quiz-page" class="page p-8 md:p-12">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">请根据您近三个月的感受回答：</h2>
+            <form id="tcm-quiz-form" novalidate>
+                <!-- 问题将由JavaScript动态生成 -->
+                <div id="quiz-questions" class="space-y-8"></div>
+                
+                <div class="mt-10 text-center">
+                    <button type="submit" class="w-full md:w-auto bg-rose-500 text-white font-bold py-3 px-10 rounded-lg text-lg hover:bg-rose-600 transition duration-300 shadow-md">
+                        查看我的体质报告
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 
+          *********************************
+          * 结果页 (Page 3)      *
+          *********************************
+        -->
+        <div id="results-page" class="page p-8 md:p-12">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4 text-center">您的体质报告</h1>
+            
+            <div class="text-center mb-8 p-6 bg-rose-50 rounded-xl border border-rose-200">
+                <h2 class="text-xl font-semibold text-gray-700 mb-2">您的主要体质类型是:</h2>
+                <p id="primary-constitution" class="text-4xl font-extrabold text-rose-600"></p>
+                <p id="secondary-constitution" class="text-lg text-gray-600 mt-2"></p>
+            </div>
+            
+            <div id="report-content" class="space-y-6">
+                <!-- 调理方案将由JavaScript动态生成 -->
+            </div>
+            
+             <div class="mt-10 text-center">
+                <button id="restart-btn" class="w-full md:w-auto bg-rose-100 text-rose-700 font-bold py-3 px-10 rounded-lg text-lg hover:bg-rose-200 transition duration-300 shadow-md">
+                    重新测试
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. 数据定义 (Data Definitions) ---
+        const CORRECT_PASSWORD = '666666';
+        const ACCESS_KEY = 'tcmTestAccess';
+
+        // ... (原有的 constitutionData 定义保持不变) ...
+        const constitutionData = {
+            'qi-deficient': {
+                name: '气虚质 (E型-精力不足)',
+                questions: [
+                    '您是否容易感到疲乏，说话声音低弱？',
+                    '您是否稍微活动一下就容易出汗？',
+                    '您是否在感冒后恢复得很慢？'
+                ],
+                report: {
+                    description: 'E型人（Energy-Deficient）的核心特点是“气”不足。就像手机电量常年低于20%，总是感到疲倦、乏力，免疫力也相对较弱，容易感冒。',
+                    conditioningPlan: [
+                        '<strong>起居:</strong> 避免过度劳累，保证充足睡眠。注意保暖，防止“虚邪贼风”。',
+                        '<strong>运动:</strong> 适合做一些柔和的运动，如散步、太极拳、八段锦。不宜剧烈运动，以免耗气。',
+                        '<strong>情志:</strong> 保持心情舒畅，避免过度思虑。'
+                    ],
+                    dietaryPlan: [
+                        '<strong>推荐食材:</strong> 黄芪、党参、山药、小米、红枣、牛肉。',
+                        '<strong>推荐药膳:</strong> 黄芪炖鸡汤、山药小米粥。',
+                        '<strong>饮食禁忌:</strong> 少食耗气的食物，如生萝卜、空心菜。'
+                    ]
+                }
+            },
+            'yang-deficient': {
+                name: '阳虚质 (C型-火力不足)',
+                questions: [
+                    '您是否总是手脚冰凉，非常怕冷？',
+                    '您是否喜欢喝热水、吃热食，一吃凉的就不舒服？',
+                    '您是否小便清长，大便偏稀？'
+                ],
+                report: {
+                    description: 'C型人（Cold-Intolerant）是身体的“小火炉”火力不足。阳气是身体的动力和热源，阳虚的人就像一个恒温器坏了的房间，总是感觉寒冷，精力不振。',
+                    conditioningPlan: [
+                        '<strong>起居:</strong> “春夏养阳”。多晒太阳，尤其是背部。注意腰部和关节保暖。睡前可用热水泡脚。',
+                        '<strong>运动:</strong> 适合在阳光下进行和缓的运动，如快走、慢跑。避免在寒冷潮湿的环境中久待。',
+                        '<strong>情志:</strong> 避免消极情绪，多听振奋的音乐。'
+                    ],
+                    dietaryPlan: [
+                        '<strong>推荐食材:</strong> 羊肉、生姜、韭菜、桂圆、核桃。',
+                        '<strong>推荐药膳:</strong> 当归生姜羊肉汤、韭菜炒核桃。',
+                        '<strong>饮食禁忌:</strong> 严禁生冷寒凉，如冰饮、西瓜、螃蟹。'
+                    ]
+                }
+            },
+            'yin-deficient': {
+                name: '阴虚质 (H型-内热干燥)',
+                questions: [
+                    '您是否感到手心、脚心发热（五心烦热）？',
+                    '您是否经常口干咽燥，总想喝水？',
+                    '您是否晚上睡觉容易出汗（盗汗）？'
+                ],
+                report: {
+                    description: 'H型人（Heat-Internal）是身体的“冷却液”不足。阴液（津液）是滋润身体的物质，阴虚时身体会失水干燥，并产生“虚热”，表现为口干、手心热、急躁易怒。',
+                    conditioningPlan: [
+                        '<strong>起居:</strong> 避免熬夜，熬夜最伤阴。保证“子午觉”（晚上11点前睡，中午小憩）。',
+                        '<strong>运动:</strong> 适合做中小强度的运动，如游泳、瑜伽。避免在炎热天气下剧烈运动，防止出汗过多伤阴。',
+                        '<strong>情志:</strong> 保持心态平和，“静能生水”。'
+                    ],
+                    dietaryPlan: [
+                        '<strong>推荐食材:</strong> 银耳、百合、梨、枸杞、鸭肉、甲鱼。',
+                        '<strong>推荐药膳:</strong> 冰糖炖银耳、百合莲子羹。',
+                        '<strong>饮食禁忌:</strong> 忌辛辣、煎炸、温补（如羊肉、鹿茸）。'
+                    ]
+                }
+            },
+            'phlegm-damp': {
+                name: '痰湿质 (P型-痰浊内停)',
+                questions: [
+                    '您是否感觉身体沉重，不清爽？',
+                    '您是否面部皮肤油脂较多，容易出油？',
+                    '您是否喉咙里总感觉有痰，或者舌苔很厚腻？'
+                ],
+                report: {
+                    description: 'P型人（Phlegm-Damp）是身体的“湿气”太重，代谢废物（痰湿）排不出去。像一台“抽湿机”功能下降的房间，感觉沉重、黏滞，皮肤油腻，容易发胖。',
+                    conditioningPlan: [
+                        '<strong>起居:</strong> 居住环境宜干燥通风。阴雨天要避免外出，防止湿气入侵。',
+                        '<strong>运动:</strong> 适合中等强度的有氧运动，如跑步、球类，让身体“发发汗”以排湿。',
+                        '<strong>情志:</strong> 保持心情愉悦，避免思虑过度伤脾。'
+                    ],
+                    dietaryPlan: [
+                        '<strong>推荐食材:</strong> 薏米、赤小豆、茯苓、陈皮、冬瓜、萝卜。',
+                        '<strong>推荐药膳:</strong> 薏米赤小豆汤、陈皮茯苓茶。',
+                        '<strong>饮食禁忌:</strong> 戒酒，少吃甜食、油腻、生冷，如肥肉、冰淇淋。'
+                    ]
+                }
+            },
+            'damp-heat': {
+                name: '湿热质 (A型-湿热蕴结)',
+                questions: [
+                    '您是否经常口干口苦，口气重？',
+                    '您是否面部油光，容易长痘痘（痤疮）？',
+                    '您是否小便短黄，大便黏滞不爽？'
+                ],
+                report: {
+                    description: 'A型人（Acne-Prone）是“湿”和“热”结合的产物。就像一个闷热潮湿的夏天，身体内部又湿又热，表现为口苦、长痘、体味重，脾气也容易急躁。',
+                    conditioningPlan: [
+                        '<strong>起居:</strong> 避免在湿热环境中久留。保持皮肤清洁干爽。',
+                        '<strong>运动:</strong> 适合中高强度的运动，如游泳、爬山。运动后要及时擦干汗水，换上干爽衣物。',
+                        '<strong>情志:</strong> 努力戒除“嗔怒”，保持心态平和。'
+                    ],
+                    dietaryPlan: [
+                        '<strong>推荐食材:</strong> 绿豆、薏米、苦瓜、黄瓜、莲子、芹菜。',
+                        '<strong>推荐药膳:</strong> 绿豆薏米粥、凉拌苦瓜。',
+                        '<strong>饮食禁忌:</strong> 严禁辛辣、油腻、炙烤和饮酒，如火锅、烧烤。'
+                    ]
+                }
+            },
+            'blood-stasis': {
+                name: '血瘀质 (S型-循环不畅)',
+                questions: [
+                    '您是否皮肤比较暗沉，容易出现色素沉着（色斑）？',
+                    '您是否身体某处常有固定的刺痛感（如痛经、头痛）？',
+                    '您是否身上容易出现莫名的“乌青块”（淤青）？'
+                ],
+                report: {
+                    description: 'S型人（Stasis-Prone）是身体的“血液循环”不流畅。像一条水流缓慢、易堵塞的河道。气血运行不畅，容易导致疼痛、色斑、淤青等问题。',
+                    conditioningPlan: [
+                        '<strong>起居:</strong> 保持温暖很重要，“血得温则行，得寒则凝”。',
+                        '<strong>运动:</strong> “动则生阳，气行则血行”。坚持规律的有氧运动，如慢跑、舞蹈，对改善血瘀非常有益。',
+                        '<strong>情志:</strong> 气郁则血瘀，要学会疏导情绪，保持开朗。'
+                    ],
+                    dietaryPlan: [
+                        '<strong>推荐食材:</strong> 山楂、玫瑰花、黑木耳、醋、桃仁、茄子。',
+                        '<strong>推荐药膳:</strong> 玫瑰花茶、山楂红糖水。',
+                        '<strong>饮食禁忌:</strong> 少吃寒凉、油腻食物，以免加重血瘀。'
+                    ]
+                }
+            },
+            'qi-stagnant': {
+                name: '气郁质 (M型-情绪郁结)',
+                questions: [
+                    '您是否经常感到情绪低落、多愁S感或精神紧张？',
+                    '您是否经常无缘无故地叹气？',
+                    '您是否感到胸部、胁肋部有胀满感或窜痛感？'
+                ],
+                report: {
+                    description: 'M型人（Moody-Prone）是身体的“气机”不顺畅了。中医认为“肝主疏泄”，负责调畅全身气机和情绪。气郁质的人常因情绪问题导致“气”堵住了，表现为抑郁、叹气、胸闷。',
+                    conditioningPlan: [
+                        '<strong>起居:</strong> 尽量增加户外活动和社交，多接触阳光。',
+                        '<strong>运动:</strong> “运动是最好的解郁药”。跑步、球类、K歌等能宣泄情绪的活动都很好。',
+                        '<strong>情志:</strong> 找到适合自己的情绪疏导方式，如倾诉、冥想、培养爱好。'
+                    ],
+                    dietaryPlan: [
+                        '<strong>推荐食材:</strong> 茉莉花、玫瑰花、薄荷、柑橘类、洋葱、佛手。',
+                        '<strong>推荐药膳:</strong> 茉莉花茶、佛手柑粥。',
+                        '<strong>饮食禁忌:</strong> 少喝咖啡、浓茶等提神饮品，避免加重紧张。'
+                    ]
+                }
+            },
+            'special-constitution': {
+                name: '特禀质 (A型-过敏体质)',
+                questions: [
+                    '您是否对某些食物、药物、花粉或气味过敏？',
+                    '您是否在季节变换时，容易打喷嚏、流鼻涕或哮喘？',
+                    '您是否皮肤容易起荨麻疹、湿疹或因抓挠而发红？'
+                ],
+                report: {
+                    description: 'A型人（Allergic）是天生具有过敏倾向的体质。身体的“防御系统”过于敏感，对外界的正常刺激（如花粉、海鲜）产生过度反应。',
+                    conditioningPlan: [
+                        '<strong>起居:</strong> 保持室内清洁，减少尘螨。在过敏季节减少外出，必要时戴口罩。',
+                        '<strong>运动:</strong> 适当锻炼以增强体质，但避免在花粉季进行室外剧烈运动。',
+                        '<strong>情志:</strong> 保持平和心态，情绪紧张会诱发或加重过敏。'
+                    ],
+                    dietaryPlan: [
+                        '<strong>推荐食材:</strong> 益气固表的食物，如山药、大枣、蜂蜜、茯苓。',
+                        '<strong>推荐药膳:</strong> 乌梅抗敏茶（乌梅、甘草）、黄芪红枣汤。',
+                        '<strong>饮食禁忌:</strong> 严格规避已知的过敏原，如海鲜、芒果、牛奶等。'
+                    ]
+                }
+            },
+            'balanced': {
+                name: '平和质 (B型-平衡健康)',
+                report: {
+                    description: '恭喜您！B型人（Balanced）是身体阴阳气血平衡的“理想状态”。您面色红润，精力充沛，睡眠良好，适应能力强。',
+                    conditioningPlan: [
+                        '<strong>起居:</strong> 顺应四时，早睡早起，保持规律作息。',
+                        '<strong>运动:</strong> 坚持适度运动，保持活力。',
+                        '<strong>情志:</strong> 保持乐观开朗的心态。您的目标就是“维持现状”！'
+                    ],
+                    dietaryPlan: [
+                        '<strong>饮食原则:</strong> 食物多样，五谷为养，五果为助，五畜为益，五菜为充。',
+                        '<strong>推荐搭配:</strong> 粗细搭配，荤素均衡。',
+                        '<strong>饮食禁忌:</strong> 不偏食，不暴饮暴食，避免过冷过热。'
+                    ]
+                }
+            }
+        };
+
+        // --- 2. DOM 元素获取 (DOM Elements) ---
+        // 新增密码相关元素
+        const passwordBox = document.getElementById('password-box');
+        const mainContainer = document.getElementById('main-container');
+        const passwordForm = document.getElementById('password-form');
+        const passwordInput = document.getElementById('password-input');
+        const passwordError = document.getElementById('password-error');
+
+        // (原有的DOM元素)
+        const introPage = document.getElementById('intro-page');
+        const quizPage = document.getElementById('quiz-page');
+        const resultsPage = document.getElementById('results-page');
+        
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const quizForm = document.getElementById('tcm-quiz-form');
+        const quizQuestionsContainer = document.getElementById('quiz-questions');
+        
+        const primaryConstEl = document.getElementById('primary-constitution');
+        const secondaryConstEl = document.getElementById('secondary-constitution');
+        const reportContentEl = document.getElementById('report-content');
+
+        // --- 3. 核心功能函数 (Core Functions) ---
+
+        /**
+         * 动态渲染问题
+         */
+        function renderQuestions() {
+            let questionHtml = '';
+            let questionNumber = 1;
+            
+            const constitutionTypes = Object.keys(constitutionData);
+
+            for (const type of constitutionTypes) {
+                if (type === 'balanced') continue; // 平和质没有问题
+                
+                const data = constitutionData[type];
+                
+                data.questions.forEach((question, index) => {
+                    // 每个问题的唯一ID，格式：'q-类型-索引'
+                    const questionId = `q-${type}-${index}`;
+                    
+                    questionHtml += `
+                        <div id="q-block-${questionId}" class="question-container p-5 bg-white rounded-lg border border-rose-100 shadow-sm transition-all duration-300">
+                            <p class="text-lg font-semibold text-gray-800 mb-4">${questionNumber}. ${question}</p>
+                            <div class="flex flex-wrap gap-2 md:gap-4 justify-center">
+                                ${generateRadioOption(questionId, 1, '几乎没有')}
+                                ${generateRadioOption(questionId, 2, '很少')}
+                                ${generateRadioOption(questionId, 3, '有时')}
+                                ${generateRadioOption(questionId, 4, '经常')}
+                                ${generateRadioOption(questionId, 5, '总是')}
+                            </div>
+                        </div>
+                    `;
+                    questionNumber++;
+                });
+            }
+            quizQuestionsContainer.innerHTML = questionHtml;
+        }
+
+        /**
+         * 辅助函数：生成单个单选按钮
+         */
+        function generateRadioOption(name, value, label) {
+            const id = `${name}-${value}`;
+            return `
+                <div class="flex-1 min-w-[80px] text-center">
+                    <input type="radio" id="${id}" name="${name}" value="${value}" class="hidden"> <!-- 移除了 'required' -->
+                    <label for="${id}" class="radio-label block w-full border-2 border-gray-300 rounded-lg py-2 px-3 cursor-pointer hover:border-rose-400">
+                        ${label}
+                    </label>
+                </div>
+            `;
+        }
+
+        /**
+         * 切换页面
+         */
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo(0, 0); // 切换页面时滚动到顶部
+        }
+
+        /**
+         * 处理表单提交（计算分数）
+         */
+        function handleSubmit(event) {
+            event.preventDefault();
+
+            // --- 新增：详细的问题验证 ---
+            
+            // 1. 重置所有高亮
+            const allQuestionBlocks = document.querySelectorAll('.question-container');
+            allQuestionBlocks.forEach(block => {
+                block.classList.remove('border-red-500', 'border-2');
+            });
+
+            // 2. 检查漏答
+            const formData = new FormData(quizForm);
+            const answeredNames = new Set(Array.from(formData.keys()));
+            
+            let firstUnansweredBlock = null;
+            let unansweredCount = 0;
+            const constitutionTypes = Object.keys(constitutionData);
+
+            for (const type of constitutionTypes) {
+                if (type === 'balanced') continue;
+                
+                const data = constitutionData[type];
+                data.questions.forEach((question, index) => {
+                    const questionId = `q-${type}-${index}`; // 这是radio input的name
+                    if (!answeredNames.has(questionId)) {
+                        // 这个问题未回答
+                        unansweredCount++;
+                        const block = document.getElementById(`q-block-${questionId}`);
+                        if (block) {
+                            block.classList.add('border-red-500', 'border-2'); // 高亮
+                            if (!firstUnansweredBlock) {
+                                firstUnansweredBlock = block; // 记录第一个未答的
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 3. 如果有漏答，则提示并滚动
+            if (firstUnansweredBlock) {
+                // 滚动到第一个漏答的题目
+                firstUnansweredBlock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                
+                // 弹出提示
+                showModal(`您还有 ${unansweredCount} 道题未作答，请完成后再提交。`);
+                return; // 阻止提交
+            }
+            
+            // --- 验证通过，继续执行计分 ---
+
+            // 1. 初始化分数
+            const scores = {};
+            Object.keys(constitutionData).forEach(type => {
+                if (type !== 'balanced') scores[type] = 0;
+            });
+
+            // 2. 累加分数 (已修复Bug)
+            for (let [name, value] of formData.entries()) {
+                // name 格式: 'q-qi-deficient-0' 或 'q-damp-heat-1'
+                const parts = name.split('-');
+                const type = parts.slice(1, -1).join('-'); // 关键修复
+                
+                if (scores[type] !== undefined) {
+                    const calculatedValue = parseInt(value, 10) - 1; // 1-5分转0-4分
+                    scores[type] += calculatedValue;
+                }
+            }
+
+            // 3. 分析分数
+            const THRESHOLD = 5; // 0-12分体系下的阈值
+            const sortedScores = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+            const significantTypes = sortedScores.filter(item => item[1] >= THRESHOLD);
+            
+            // 4. 渲染报告
+            renderReport(significantTypes);
+
+            // 5. 切换到结果页
+            showPage('results-page');
+        }
+
+        /**
+         * 渲染结果报告
+         */
+        function renderReport(significantTypes) {
+            // ... (此函数内容未改变，保持原样) ...
+            reportContentEl.innerHTML = '';
+            
+            if (significantTypes.length === 0) {
+                const balancedData = constitutionData['balanced'];
+                primaryConstEl.textContent = balancedData.name;
+                secondaryConstEl.textContent = '您的各项指标均很平衡';
+                reportContentEl.innerHTML = generateReportCard(balancedData);
+                
+            } else {
+                const primaryTypeKey = significantTypes[0][0];
+                const primaryData = constitutionData[primaryTypeKey];
+                
+                primaryConstEl.textContent = primaryData.name;
+                
+                if (significantTypes.length > 1) {
+                    const secondaryNames = significantTypes.slice(1)
+                                            .map(item => constitutionData[item[0]].name)
+                                            .join('、');
+                    secondaryConstEl.textContent = '同时兼有: ' + secondaryNames;
+                } else {
+                    secondaryConstEl.textContent = '暂无明显兼有体质';
+                }
+                
+                let reportHtml = '';
+                significantTypes.forEach(([typeKey, score]) => {
+                    const data = constitutionData[typeKey];
+                    const tag = (typeKey === primaryTypeKey) ? '主要体质' : '次要体质';
+                    reportHtml += generateReportCard(data, tag);
+                });
+                reportContentEl.innerHTML = reportHtml;
+            }
+        }
+        
+        /**
+         * 辅助函数：生成单个调理报告卡片
+         */
+        function generateReportCard(data, tag = null) {
+            // ... (此函数内容未改变，保持原样) ...
+            const conditioningList = data.report.conditioningPlan.map(item => `<li class="mb-2">${item}</li>`).join('');
+            const dietaryList = data.report.dietaryPlan.map(item => `<li class="mb-2">${item}</li>`).join('');
+            
+            const tagHtml = tag ? `<span class="absolute top-4 right-4 bg-rose-100 text-rose-800 text-sm font-medium px-3 py-1 rounded-full">${tag}</span>` : '';
+            
+            return `
+                <div class="report-card relative">
+                    ${tagHtml}
+                    <h3 class="text-2xl font-bold text-gray-800 mb-3">${data.name}</h3>
+                    <p class="text-gray-600 mb-6">${data.report.description}</p>
+                    
+                    <h4 class="text-xl font-semibold text-gray-700 mb-3 border-b-2 border-rose-200 pb-1">膳食方案</h4>
+                    <ul class="list-none space-y-2 text-gray-700 mb-6">
+                        ${dietaryList}
+                    </ul>
+                    
+                    <h4 class="text-xl font-semibold text-gray-700 mb-3 border-b-2 border-rose-200 pb-1">综合调理</h4>
+                    <ul class="list-none space-y-2 text-gray-700">
+                        ${conditioningList}
+                    </ul>
+                </div>
+            `;
+        }
+
+        /**
+         * 重置测试 (已恢复)
+         */
+        function restartTest() {
+            // --- 恢复：重置表单并返回首页 ---
+            quizForm.reset();
+            showPage('intro-page');
+        }
+
+        /**
+         * 自定义提示框 (代替 alert)
+         */
+        function showModal(message) {
+            // ... (此函数内容未改变，保持原样) ...
+            const modalOverlay = document.createElement('div');
+            modalOverlay.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+            
+            const modalContent = document.createElement('div');
+            modalContent.className = 'bg-white rounded-lg shadow-xl p-6 md:p-8 max-w-sm w-full text-center';
+            
+            const modalMessage = document.createElement('p');
+            modalMessage.className = 'text-lg text-gray-700 mb-6';
+            modalMessage.textContent = message;
+            
+            const closeButton = document.createElement('button');
+            closeButton.className = 'bg-rose-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-rose-600 transition duration-300';
+            closeButton.textContent = '好的';
+            
+            modalContent.appendChild(modalMessage);
+            modalContent.appendChild(closeButton);
+            modalOverlay.appendChild(modalContent);
+            document.body.appendChild(modalOverlay);
+            
+            const closeModal = () => {
+                document.body.removeChild(modalOverlay);
+            };
+            closeButton.onclick = closeModal;
+            modalOverlay.onclick = (e) => {
+                if (e.target === modalOverlay) {
+                    closeModal();
+                }
+            };
+        }
+
+        // --- 新增：密码验证相关函数 ---
+
+        /**
+         * 处理密码提交
+         */
+        function handlePasswordSubmit(event) {
+            event.preventDefault();
+            const input = passwordInput.value;
+            
+            if (input === CORRECT_PASSWORD) {
+                // 密码正确
+                try {
+                    // 存入 sessionStorage，这样刷新页面不用重输
+                    sessionStorage.setItem(ACCESS_KEY, 'granted');
+                } catch (e) { 
+                    console.warn('Session storage not available'); 
+                }
+                // 隐藏密码框，显示主内容
+                passwordBox.style.display = 'none';
+                mainContainer.style.display = 'block';
+            } else {
+                // 密码错误
+                passwordError.textContent = '密码错误，请重试';
+                passwordInput.value = '';
+                passwordInput.focus();
+            }
+        }
+
+        /**
+         * 检查会话访问权限
+         */
+        function checkSessionAccess() {
+            try {
+                if (sessionStorage.getItem(ACCESS_KEY) === 'granted') {
+                    // 如果已授权，直接显示主内容
+                    passwordBox.style.display = 'none';
+                    mainContainer.style.display = 'block';
+                }
+                // 如果未授权，则什么也不做，保持密码框显示
+            } catch (e) {
+                console.warn('Session storage not available');
+                // 如果 sessionStorage 异常 (如无痕模式)，则什么也不做
+            }
+        }
+
+
+        // --- 4. 事件监听 (Event Listeners) ---
+        
+        // 新增密码表单监听
+        passwordForm.addEventListener('submit', handlePasswordSubmit);
+
+        // (原有的事件监听)
+        startBtn.addEventListener('click', () => showPage('quiz-page'));
+        restartBtn.addEventListener('click', restartTest);
+        quizForm.addEventListener('submit', handleSubmit);
+
+        // --- 5. 初始化 (Initialization) ---
+        
+        // 页面加载时立即渲染问题
+        renderQuestions();
+        
+        // --- 新增：检查会话授权 ---
+        document.addEventListener('DOMContentLoaded', checkSessionAccess);
+        
+        // --- 保留：禁用右键点击 (基础防复制) ---
+        document.addEventListener('contextmenu', event => event.preventDefault());
+    
+    </script>
+</body>
+</html>
